@@ -7,10 +7,12 @@ import pytest
 from fakes import FakeEmbeddingClient, FakeVectorStore
 from fastapi.testclient import TestClient
 
+from app.api import deps as dependencies
 from app.api.deps import get_settings_dependency, get_vector_store
 from app.api.v1 import chat as chat_routes
 from app.api.v1 import ingestion as ingestion_routes
 from app.core.config import Settings
+from app.db import session as db_session
 from app.db.session import get_session
 from app.main import create_app
 
@@ -51,6 +53,29 @@ class FakeChatService:
         del session_id
 
 
+class FakeConnection:
+    async def execute(self, statement: str) -> None:
+        assert "SELECT 1" in str(statement)
+
+
+class FakeConnectionContext:
+    async def __aenter__(self) -> FakeConnection:
+        return FakeConnection()
+
+    async def __aexit__(self, *args: object) -> None:
+        return None
+
+
+class FakeEngine:
+    def connect(self) -> FakeConnectionContext:
+        return FakeConnectionContext()
+
+
+class FakeRedis:
+    async def ping(self) -> bool:
+        return True
+
+
 @pytest.fixture
 def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     fake_session = FakeSession()
@@ -71,6 +96,7 @@ def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
         lambda request, repository, settings: FakeChatService(),
     )
     app = create_app(manage_lifespan=False)
+    app.state.vector_store = vectors
     app.dependency_overrides[get_session] = override_session
     app.dependency_overrides[get_settings_dependency] = lambda: settings
     app.dependency_overrides[get_vector_store] = lambda: vectors
@@ -116,3 +142,17 @@ def test_chat_and_booking_routes_return_expected_shapes(client: TestClient) -> N
     bookings = client.get("/api/v1/bookings?limit=5&offset=0")
     assert bookings.status_code == 200
     assert bookings.json() == {"items": [], "total": 0, "limit": 5, "offset": 0}
+
+
+def test_docs_and_health_endpoints(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    docs = client.get("/docs")
+    assert docs.status_code == 200
+    assert "swagger-ui" in docs.text
+    monkeypatch.setattr(db_session, "get_engine", lambda: FakeEngine())
+    monkeypatch.setattr(dependencies, "get_redis", lambda request: FakeRedis())
+    health = client.get("/health")
+    assert health.status_code == 200
+    assert health.json() == {
+        "status": "healthy",
+        "dependencies": {"postgres": "healthy", "redis": "healthy", "qdrant": "healthy"},
+    }
