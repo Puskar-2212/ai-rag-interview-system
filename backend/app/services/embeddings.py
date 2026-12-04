@@ -23,8 +23,12 @@ class OpenAIEmbeddingClient:
     async def embed(self, texts: list[str]) -> list[list[float]]:
         vectors: list[list[float]] = []
         for start in range(0, len(texts), self._batch_size):
-            response = await self._client.embeddings.create(model=self._model, input=texts[start : start + self._batch_size])
-            vectors.extend([item.embedding for item in sorted(response.data, key=lambda item: item.index)])
+            response = await self._client.embeddings.create(
+                model=self._model, input=texts[start : start + self._batch_size]
+            )
+            vectors.extend(
+                [item.embedding for item in sorted(response.data, key=lambda item: item.index)]
+            )
         return vectors
 
     async def embed_one(self, text: str) -> list[float]:

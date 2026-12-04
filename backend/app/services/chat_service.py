@@ -6,21 +6,51 @@ from app.core.exceptions import BookingConflictError
 from app.repositories.booking_repo import BookingRepository
 from app.services.booking_flow import merge_and_validate, missing_fields
 from app.services.llm import LLMClient
-from app.services.memory import BookingDraftStore, ChatMemory, Message
+from app.services.memory import BookingDraftStore, ChatMemory
 from app.services.prompts import BOOKING_PROMPT
 from app.services.rag import RAGPipeline
 from app.services.vector_store import SearchHit
 
 TOOLS: list[dict[str, object]] = [
-    {"type": "function", "function": {"name": "update_booking_details", "description": "Update interview booking details", "parameters": {"type": "object", "properties": {"name": {"type": "string"}, "email": {"type": "string"}, "date": {"type": "string", "description": "ISO date YYYY-MM-DD"}, "time": {"type": "string", "description": "24-hour time HH:MM"}}, "additionalProperties": False}}},
-    {"type": "function", "function": {"name": "cancel_booking_flow", "description": "Cancel the current booking flow", "parameters": {"type": "object", "properties": {}, "additionalProperties": False}}},
+    {
+        "type": "function",
+        "function": {
+            "name": "update_booking_details",
+            "description": "Update interview booking details",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string"},
+                    "email": {"type": "string"},
+                    "date": {"type": "string", "description": "ISO date YYYY-MM-DD"},
+                    "time": {"type": "string", "description": "24-hour time HH:MM"},
+                },
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "cancel_booking_flow",
+            "description": "Cancel the current booking flow",
+            "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
+        },
+    },
 ]
 
 
 class ChatService:
     """Orchestrate booking tools and document-grounded chat."""
 
-    def __init__(self, llm: LLMClient, rag: RAGPipeline, memory: ChatMemory, drafts: BookingDraftStore, bookings: BookingRepository) -> None:
+    def __init__(
+        self,
+        llm: LLMClient,
+        rag: RAGPipeline,
+        memory: ChatMemory,
+        drafts: BookingDraftStore,
+        bookings: BookingRepository,
+    ) -> None:
         self._llm = llm
         self._rag = rag
         self._memory = memory
@@ -30,7 +60,11 @@ class ChatService:
     async def chat(self, session_id: str, message: str) -> dict[str, object]:
         history = await self._memory.get(session_id)
         draft = await self._drafts.get(session_id)
-        tool_result = await self._llm.complete_with_tools([*history, {"role": "user", "content": message}], BOOKING_PROMPT.format(today=date.today().isoformat(), draft=draft), TOOLS)
+        tool_result = await self._llm.complete_with_tools(
+            [*history, {"role": "user", "content": message}],
+            BOOKING_PROMPT.format(today=date.today().isoformat(), draft=draft),
+            TOOLS,
+        )
         answer: str
         booking: dict[str, object] = {"status": "none", "missing_fields": [], "booking_id": None}
         calls = tool_result["tool_calls"]
@@ -50,9 +84,19 @@ class ChatService:
                 await self._drafts.set(session_id, draft)
             else:
                 try:
-                    saved = await self._bookings.create(session_id, draft["name"], draft["email"], date.fromisoformat(draft["date"]), time.fromisoformat(draft["time"]))
+                    saved = await self._bookings.create(
+                        session_id,
+                        draft["name"],
+                        draft["email"],
+                        date.fromisoformat(draft["date"]),
+                        time.fromisoformat(draft["time"]),
+                    )
                     answer = f"Your interview is confirmed for {draft['date']} at {draft['time']}."
-                    booking = {"status": "confirmed", "missing_fields": [], "booking_id": str(saved.id)}
+                    booking = {
+                        "status": "confirmed",
+                        "missing_fields": [],
+                        "booking_id": str(saved.id),
+                    }
                     await self._drafts.clear(session_id)
                 except BookingConflictError:
                     answer = "That slot is already booked. Please choose another date or time."
@@ -62,14 +106,32 @@ class ChatService:
             answer, sources = await self._rag.answer(message, history)
             if draft:
                 answer += " Your interview booking is still pending."
-            await self._memory.append(session_id, {"role": "user", "content": message}, {"role": "assistant", "content": answer})
-            return {"session_id": session_id, "answer": answer, "sources": [self._source(hit) for hit in sources], "booking": booking}
-        await self._memory.append(session_id, {"role": "user", "content": message}, {"role": "assistant", "content": answer})
+            await self._memory.append(
+                session_id,
+                {"role": "user", "content": message},
+                {"role": "assistant", "content": answer},
+            )
+            return {
+                "session_id": session_id,
+                "answer": answer,
+                "sources": [self._source(hit) for hit in sources],
+                "booking": booking,
+            }
+        await self._memory.append(
+            session_id,
+            {"role": "user", "content": message},
+            {"role": "assistant", "content": answer},
+        )
         return {"session_id": session_id, "answer": answer, "sources": [], "booking": booking}
 
     @staticmethod
     def _source(hit: SearchHit) -> dict[str, object]:
-        return {"document_id": hit.document_id, "filename": hit.filename, "chunk_index": hit.chunk_index, "score": hit.score}
+        return {
+            "document_id": hit.document_id,
+            "filename": hit.filename,
+            "chunk_index": hit.chunk_index,
+            "score": hit.score,
+        }
 
     async def clear(self, session_id: str) -> None:
         await self._memory.clear(session_id)

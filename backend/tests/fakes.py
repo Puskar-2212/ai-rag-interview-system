@@ -36,7 +36,16 @@ class FakeVectorStore:
 
     async def search(self, vector: list[float], top_k: int, min_score: float) -> list[SearchHit]:
         del vector, min_score
-        return [SearchHit(str(payload["document_id"]), str(payload["filename"]), int(payload["chunk_index"]), str(payload["text"]), 0.9) for _, _, payload in self.points[:top_k]]
+        return [
+            SearchHit(
+                str(payload["document_id"]),
+                str(payload["filename"]),
+                int(payload["chunk_index"]),
+                str(payload["text"]),
+                0.9,
+            )
+            for _, _, payload in self.points[:top_k]
+        ]
 
     async def delete_by_document(self, document_id: str) -> None:
         self.points = [point for point in self.points if point[2].get("document_id") != document_id]

@@ -1,4 +1,5 @@
 from fastapi import APIRouter
+
 from app.api.v1 import bookings, chat, ingestion
 
 router = APIRouter()

@@ -13,7 +13,9 @@ class Booking(Base):
     """A confirmed interview booking."""
 
     __tablename__ = "bookings"
-    __table_args__ = (UniqueConstraint("email", "interview_date", "interview_time", name="uq_booking_slot"),)
+    __table_args__ = (
+        UniqueConstraint("email", "interview_date", "interview_time", name="uq_booking_slot"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     session_id: Mapped[str] = mapped_column(String(128), index=True)

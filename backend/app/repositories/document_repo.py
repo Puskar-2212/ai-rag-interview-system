@@ -19,6 +19,8 @@ class DocumentRepository:
         return document
 
     async def list(self, limit: int, offset: int) -> tuple[list[Document], int]:
-        rows = await self._session.scalars(select(Document).order_by(Document.created_at.desc()).limit(limit).offset(offset))
+        rows = await self._session.scalars(
+            select(Document).order_by(Document.created_at.desc()).limit(limit).offset(offset)
+        )
         total = int(await self._session.scalar(select(func.count()).select_from(Document)) or 0)
         return list(rows), total

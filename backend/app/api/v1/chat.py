@@ -13,14 +13,21 @@ router = APIRouter()
 
 
 @router.post("/chat", response_model=ChatResponse)
-async def chat(body: ChatRequest, request: Request, session: AsyncSession = Depends(get_session), settings: Settings = Depends(get_settings_dependency)) -> ChatResponse:
+async def chat(
+    body: ChatRequest,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings_dependency),
+) -> ChatResponse:
     """Respond to a document question or booking request."""
     service = create_chat_service(request, BookingRepository(session), settings)
     return ChatResponse.model_validate(await service.chat(body.session_id, body.message))
 
 
 @router.delete("/chat/{session_id}", status_code=204)
-async def clear_chat(session_id: str, request: Request, settings: Settings = Depends(get_settings_dependency)) -> Response:
+async def clear_chat(
+    session_id: str, request: Request, settings: Settings = Depends(get_settings_dependency)
+) -> Response:
     """Clear the chat history and active booking draft."""
     service = create_chat_service(request, object(), settings)
     await service.clear(session_id)

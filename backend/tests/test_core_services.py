@@ -42,7 +42,16 @@ async def test_text_extractor_txt_fallback_and_unsupported() -> None:
 
 def test_booking_draft_merges_and_validates() -> None:
     today = date.today()
-    draft, invalid = merge_and_validate({}, {"name": "Ada Lovelace", "email": "bad", "date": (today + timedelta(days=1)).isoformat(), "time": "09:30"}, today)
+    draft, invalid = merge_and_validate(
+        {},
+        {
+            "name": "Ada Lovelace",
+            "email": "bad",
+            "date": (today + timedelta(days=1)).isoformat(),
+            "time": "09:30",
+        },
+        today,
+    )
     assert set(draft) == {"name", "date", "time"}
     assert invalid == ["email"]
     assert missing_fields(draft) == ["email"]
@@ -50,6 +59,8 @@ def test_booking_draft_merges_and_validates() -> None:
 
 def test_booking_rejects_past_date_and_accepts_email() -> None:
     today = date.today()
-    draft, invalid = merge_and_validate({}, {"email": "person@example.com", "date": (today - timedelta(days=1)).isoformat()}, today)
+    draft, invalid = merge_and_validate(
+        {}, {"email": "person@example.com", "date": (today - timedelta(days=1)).isoformat()}, today
+    )
     assert draft == {"email": "person@example.com"}
     assert invalid == ["date"]

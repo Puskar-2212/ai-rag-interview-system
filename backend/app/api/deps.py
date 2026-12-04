@@ -16,17 +16,16 @@ from app.services.vector_store import VectorStore
 
 
 @lru_cache
-
-def get_redis_client(url: str) -> Redis:
+def get_redis_client(url: str) -> Redis[str]:
     """Return a cached async Redis client for the configured URL."""
     return Redis.from_url(url, decode_responses=True)
 
 
-def get_redis(request: Request) -> Redis:
+def get_redis(request: Request) -> Redis[str]:
     """Return request application's Redis client."""
     if not hasattr(request.app.state, "redis"):
         request.app.state.redis = get_redis_client(get_settings().redis_url)
-    return cast(Redis, request.app.state.redis)
+    return cast(Redis[str], request.app.state.redis)
 
 
 def get_settings_dependency() -> Settings:
@@ -47,7 +46,11 @@ def create_chat_service(request: Request, repository: object, settings: Settings
     embedding = OpenAIEmbeddingClient(settings.openai_api_key, settings.embedding_model)
     vectors = get_vector_store(request)
     llm = OpenAILLMClient(settings.openai_api_key, settings.llm_model)
-    rag = RAGPipeline(embedding, vectors, llm, settings.retrieval_top_k, settings.retrieval_min_score)
-    memory = ChatMemory(redis, settings.chat_history_max_messages, settings.chat_session_ttl_seconds)
+    rag = RAGPipeline(
+        embedding, vectors, llm, settings.retrieval_top_k, settings.retrieval_min_score
+    )
+    memory = ChatMemory(
+        redis, settings.chat_history_max_messages, settings.chat_session_ttl_seconds
+    )
     drafts = BookingDraftStore(redis, settings.booking_draft_ttl_seconds)
     return ChatService(llm, rag, memory, drafts, cast(BookingRepository, repository))

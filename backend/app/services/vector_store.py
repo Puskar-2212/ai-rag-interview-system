@@ -36,8 +36,12 @@ class OpenAIEmbeddingClient:
     async def embed(self, texts: list[str]) -> list[list[float]]:
         vectors: list[list[float]] = []
         for start in range(0, len(texts), self._batch_size):
-            response = await self._client.embeddings.create(model=self._model, input=texts[start : start + self._batch_size])
-            vectors.extend([item.embedding for item in sorted(response.data, key=lambda item: item.index)])
+            response = await self._client.embeddings.create(
+                model=self._model, input=texts[start : start + self._batch_size]
+            )
+            vectors.extend(
+                [item.embedding for item in sorted(response.data, key=lambda item: item.index)]
+            )
         return vectors
 
     async def embed_one(self, text: str) -> list[float]:
@@ -50,7 +54,9 @@ class VectorStore(Protocol):
 
     async def ensure_collection(self) -> None: ...
     async def upsert(self, points: list[tuple[str, list[float], dict[str, object]]]) -> None: ...
-    async def search(self, vector: list[float], top_k: int, min_score: float) -> list[SearchHit]: ...
+    async def search(
+        self, vector: list[float], top_k: int, min_score: float
+    ) -> list[SearchHit]: ...
     async def delete_by_document(self, document_id: str) -> None: ...
     async def ping(self) -> bool: ...
 
@@ -70,7 +76,12 @@ class QdrantVectorStore:
 
         collections = await self._client.get_collections()
         if self._collection not in {item.name for item in collections.collections}:
-            await self._client.create_collection(self._collection, vectors_config=models.VectorParams(size=self._dimensions, distance=models.Distance.COSINE))
+            await self._client.create_collection(
+                self._collection,
+                vectors_config=models.VectorParams(
+                    size=self._dimensions, distance=models.Distance.COSINE
+                ),
+            )
         await self._client.create_payload_index(
             self._collection, "document_id", field_schema=models.PayloadSchemaType.KEYWORD
         )
@@ -78,20 +89,51 @@ class QdrantVectorStore:
     async def upsert(self, points: list[tuple[str, list[float], dict[str, object]]]) -> None:
         from qdrant_client.http import models
 
-        await self._client.upsert(self._collection, [models.PointStruct(id=point_id, vector=vector, payload=payload) for point_id, vector, payload in points])
+        await self._client.upsert(
+            self._collection,
+            [
+                models.PointStruct(id=point_id, vector=vector, payload=payload)
+                for point_id, vector, payload in points
+            ],
+        )
 
     async def search(self, vector: list[float], top_k: int, min_score: float) -> list[SearchHit]:
-        hits = await self._client.query_points(self._collection, query=vector, limit=top_k, score_threshold=min_score, with_payload=True)
+        hits = await self._client.query_points(
+            self._collection,
+            query=vector,
+            limit=top_k,
+            score_threshold=min_score,
+            with_payload=True,
+        )
         result: list[SearchHit] = []
         for point in hits.points:
             payload = point.payload or {}
-            result.append(SearchHit(str(payload["document_id"]), str(payload["filename"]), int(payload["chunk_index"]), str(payload["text"]), float(point.score)))
+            result.append(
+                SearchHit(
+                    str(payload["document_id"]),
+                    str(payload["filename"]),
+                    int(payload["chunk_index"]),
+                    str(payload["text"]),
+                    float(point.score),
+                )
+            )
         return result
 
     async def delete_by_document(self, document_id: str) -> None:
         from qdrant_client.http import models
 
-        await self._client.delete(self._collection, points_selector=models.FilterSelector(filter=models.Filter(must=[models.FieldCondition(key="document_id", match=models.MatchValue(value=document_id))])))
+        await self._client.delete(
+            self._collection,
+            points_selector=models.FilterSelector(
+                filter=models.Filter(
+                    must=[
+                        models.FieldCondition(
+                            key="document_id", match=models.MatchValue(value=document_id)
+                        )
+                    ]
+                )
+            ),
+        )
 
     async def ping(self) -> bool:
         await self._client.get_collections()

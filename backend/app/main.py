@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 import logging
+import time
 import uuid
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import AsyncIterator
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
+from starlette.middleware.base import RequestResponseEndpoint
+from starlette.responses import Response
 
 from app.core.config import get_settings
 from app.core.exceptions import install_exception_handlers
@@ -22,8 +25,13 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     configure_logging(settings.log_level)
-    await create_database(settings.database_url)
-    vector_store = QdrantVectorStore(settings.qdrant_url, settings.qdrant_api_key, settings.qdrant_collection, settings.embedding_dimensions)
+    create_database(settings.database_url)
+    vector_store = QdrantVectorStore(
+        settings.qdrant_url,
+        settings.qdrant_api_key,
+        settings.qdrant_collection,
+        settings.embedding_dimensions,
+    )
     await vector_store.ensure_collection()
     app.state.vector_store = vector_store
     yield
@@ -36,27 +44,48 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 def create_app(*, manage_lifespan: bool = True) -> FastAPI:
     """Create the FastAPI application and register middleware and routes."""
-    app = FastAPI(title="Docs Assistant API", version="1.0.0", lifespan=lifespan if manage_lifespan else None)
+    app = FastAPI(
+        title="Docs Assistant API", version="1.0.0", lifespan=lifespan if manage_lifespan else None
+    )
     origins = get_settings().cors_origins
     if origins:
-        app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["*"], allow_headers=["*"])
+        app.add_middleware(
+            CORSMiddleware, allow_origins=origins, allow_methods=["*"], allow_headers=["*"]
+        )
     install_exception_handlers(app)
 
     @app.middleware("http")
-    async def request_id_middleware(request: Request, call_next: object) -> object:
+    async def request_id_middleware(
+        request: Request, call_next: RequestResponseEndpoint
+    ) -> Response:
         request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))
         request.state.request_id = request_id
-        response = await call_next(request)  # type: ignore[operator]
-        response.headers["X-Request-ID"] = request_id  # type: ignore[attr-defined]
+        started_at = time.perf_counter()
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request_id
+        logger.info(
+            "request completed",
+            extra={
+                "request_id": request_id,
+                "method": request.method,
+                "path": request.url.path,
+                "status_code": response.status_code,
+                "duration_ms": round((time.perf_counter() - started_at) * 1000, 2),
+            },
+        )
         return response
 
     @app.get("/health", tags=["health"])
     async def health(request: Request) -> dict[str, object]:
         """Return dependency health status."""
-        from app.db.session import get_engine
         from app.api.deps import get_redis
+        from app.db.session import get_engine
 
-        statuses: dict[str, str] = {"postgres": "unavailable", "redis": "unavailable", "qdrant": "unavailable"}
+        statuses: dict[str, str] = {
+            "postgres": "unavailable",
+            "redis": "unavailable",
+            "qdrant": "unavailable",
+        }
         try:
             async with get_engine().connect() as connection:
                 await connection.execute(text("SELECT 1"))
@@ -74,7 +103,12 @@ def create_app(*, manage_lifespan: bool = True) -> FastAPI:
             statuses["qdrant"] = "healthy"
         except Exception:
             logger.exception("qdrant health check failed")
-        return {"status": "healthy" if all(value == "healthy" for value in statuses.values()) else "degraded", "dependencies": statuses}
+        return {
+            "status": "healthy"
+            if all(value == "healthy" for value in statuses.values())
+            else "degraded",
+            "dependencies": statuses,
+        }
 
     from app.api.v1.router import router
 

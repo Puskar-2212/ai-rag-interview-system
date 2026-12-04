@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 from datetime import date, time
+
 from email_validator import EmailNotValidError, validate_email
 
 FIELDS = ("name", "email", "date", "time")
 
 
-def merge_and_validate(current: dict[str, str], updates: dict[str, str | None], today: date | None = None) -> tuple[dict[str, str], list[str]]:
+def merge_and_validate(
+    current: dict[str, str], updates: dict[str, str | None], today: date | None = None
+) -> tuple[dict[str, str], list[str]]:
     """Merge supplied values, dropping invalid values and reporting corrections."""
     draft = dict(current)
     invalid: list[str] = []

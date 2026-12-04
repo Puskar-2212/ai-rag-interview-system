@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from typing import Protocol, TypedDict
+from typing import Protocol, TypedDict, cast
+
+from openai.types.chat import ChatCompletionMessageParam, ChatCompletionToolParam
 
 
 class ToolCall(TypedDict):
@@ -17,7 +19,9 @@ class LLMClient(Protocol):
     """Provider-independent chat completion interface."""
 
     async def complete(self, messages: list[dict[str, str]], system: str) -> str: ...
-    async def complete_with_tools(self, messages: list[dict[str, str]], system: str, tools: list[dict[str, object]]) -> LLMResult: ...
+    async def complete_with_tools(
+        self, messages: list[dict[str, str]], system: str, tools: list[dict[str, object]]
+    ) -> LLMResult: ...
 
 
 class OpenAILLMClient:
@@ -33,23 +37,49 @@ class OpenAILLMClient:
         from app.core.exceptions import LLMError
 
         try:
-            response = await self._client.chat.completions.create(model=self._model, messages=[{"role": "system", "content": system}, *messages])
+            request_messages = cast(
+                list[ChatCompletionMessageParam],
+                [{"role": "system", "content": system}, *messages],
+            )
+            response = await self._client.chat.completions.create(
+                model=self._model, messages=request_messages
+            )
             return response.choices[0].message.content or ""
         except Exception as exc:
             raise LLMError("The language model request failed.") from exc
 
-    async def complete_with_tools(self, messages: list[dict[str, str]], system: str, tools: list[dict[str, object]]) -> LLMResult:
+    async def complete_with_tools(
+        self, messages: list[dict[str, str]], system: str, tools: list[dict[str, object]]
+    ) -> LLMResult:
         import json
+
         from app.core.exceptions import LLMError
 
         try:
-            response = await self._client.chat.completions.create(model=self._model, messages=[{"role": "system", "content": system}, *messages], tools=tools, tool_choice="auto")
+            request_messages = cast(
+                list[ChatCompletionMessageParam],
+                [{"role": "system", "content": system}, *messages],
+            )
+            request_tools = cast(list[ChatCompletionToolParam], tools)
+            response = await self._client.chat.completions.create(
+                model=self._model,
+                messages=request_messages,
+                tools=request_tools,
+                tool_choice="auto",
+            )
             message = response.choices[0].message
             calls: list[ToolCall] = []
             for call in message.tool_calls or []:
                 if call.type == "function":
-                    args = json.loads(call.function.arguments)
-                    calls.append({"name": call.function.name, "arguments": args})
+                    raw_arguments = json.loads(call.function.arguments)
+                    if not isinstance(raw_arguments, dict):
+                        continue
+                    arguments: dict[str, str | None] = {
+                        key: value
+                        for key, value in raw_arguments.items()
+                        if isinstance(key, str) and (value is None or isinstance(value, str))
+                    }
+                    calls.append({"name": call.function.name, "arguments": arguments})
             return {"text": message.content, "tool_calls": calls}
         except Exception as exc:
             raise LLMError("The language model request failed.") from exc

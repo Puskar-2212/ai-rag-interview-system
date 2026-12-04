@@ -11,7 +11,9 @@ class FakeLLM:
     def __init__(self, outputs: list[dict[str, object]]) -> None:
         self.outputs = outputs
 
-    async def complete_with_tools(self, messages: list[dict[str, str]], system: str, tools: list[dict[str, object]]) -> dict[str, object]:
+    async def complete_with_tools(
+        self, messages: list[dict[str, str]], system: str, tools: list[dict[str, object]]
+    ) -> dict[str, object]:
         del messages, system, tools
         return self.outputs.pop(0)
 
@@ -62,10 +64,38 @@ class FakeBookings:
 @pytest.mark.asyncio
 async def test_booking_collection_confirms_and_stores_conversation() -> None:
     tomorrow = (date.today() + timedelta(days=1)).isoformat()
-    llm = FakeLLM([
-        {"tool_calls": [{"name": "update_booking_details", "arguments": {"name": "Ada Lovelace", "email": None, "date": tomorrow, "time": None}}], "text": None},
-        {"tool_calls": [{"name": "update_booking_details", "arguments": {"name": None, "email": "ada@example.com", "date": None, "time": "14:30"}}], "text": None},
-    ])
+    llm = FakeLLM(
+        [
+            {
+                "tool_calls": [
+                    {
+                        "name": "update_booking_details",
+                        "arguments": {
+                            "name": "Ada Lovelace",
+                            "email": None,
+                            "date": tomorrow,
+                            "time": None,
+                        },
+                    }
+                ],
+                "text": None,
+            },
+            {
+                "tool_calls": [
+                    {
+                        "name": "update_booking_details",
+                        "arguments": {
+                            "name": None,
+                            "email": "ada@example.com",
+                            "date": None,
+                            "time": "14:30",
+                        },
+                    }
+                ],
+                "text": None,
+            },
+        ]
+    )
     memory, drafts = FakeMemory(), FakeDrafts()
     service = ChatService(llm, FakeRag(), memory, drafts, FakeBookings())  # type: ignore[arg-type]
     first = await service.chat("s", "I want to book an interview")

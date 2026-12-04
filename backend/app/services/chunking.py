@@ -34,7 +34,11 @@ class FixedSizeChunker(Chunker):
         if not cleaned:
             return []
         step = self.size - self.overlap
-        return [part.strip() for start in range(0, len(cleaned), step) if (part := cleaned[start : start + self.size].strip())]
+        return [
+            part.strip()
+            for start in range(0, len(cleaned), step)
+            if (part := cleaned[start : start + self.size].strip())
+        ]
 
 
 class SentenceChunker(Chunker):
@@ -56,7 +60,10 @@ class SentenceChunker(Chunker):
             if len(sentence) <= self.max_chars:
                 expanded.append(sentence)
             else:
-                expanded.extend(sentence[start : start + self.max_chars] for start in range(0, len(sentence), self.max_chars))
+                expanded.extend(
+                    sentence[start : start + self.max_chars]
+                    for start in range(0, len(sentence), self.max_chars)
+                )
         result: list[str] = []
         current = ""
         previous = ""

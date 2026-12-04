@@ -1,14 +1,29 @@
 from __future__ import annotations
 
+import json
 import logging
 import sys
+from datetime import UTC, datetime
+
+
+class JsonFormatter(logging.Formatter):
+    """Render log records as structured JSON objects."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        payload: dict[str, str | int] = {
+            "time": datetime.fromtimestamp(record.created, UTC).isoformat(),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+        }
+        request_id = getattr(record, "request_id", None)
+        if isinstance(request_id, str):
+            payload["request_id"] = request_id
+        return json.dumps(payload, ensure_ascii=False)
 
 
 def configure_logging(level: str) -> None:
     """Configure structured JSON logging without request or document contents."""
-    logging.basicConfig(
-        level=level.upper(),
-        stream=sys.stdout,
-        format='{"time":"%(asctime)s","level":"%(levelname)s","logger":"%(name)s","message":"%(message)s"}',
-        force=True,
-    )
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setFormatter(JsonFormatter())
+    logging.basicConfig(level=level.upper(), handlers=[handler], force=True)
