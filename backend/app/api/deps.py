@@ -25,7 +25,7 @@ def get_redis(request: Request) -> Redis[str]:
     """Return request application's Redis client."""
     if not hasattr(request.app.state, "redis"):
         request.app.state.redis = get_redis_client(get_settings().redis_url)
-    return cast(Redis[str], request.app.state.redis)
+    return cast(Redis, request.app.state.redis)  # type: ignore[type-arg]
 
 
 def get_settings_dependency() -> Settings:

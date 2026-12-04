@@ -10,7 +10,7 @@ class JsonFormatter(logging.Formatter):
     """Render log records as structured JSON objects."""
 
     def format(self, record: logging.LogRecord) -> str:
-        payload: dict[str, str | int] = {
+        payload: dict[str, str | int | float] = {
             "time": datetime.fromtimestamp(record.created, UTC).isoformat(),
             "level": record.levelname,
             "logger": record.name,
@@ -19,6 +19,8 @@ class JsonFormatter(logging.Formatter):
         request_id = getattr(record, "request_id", None)
         if isinstance(request_id, str):
             payload["request_id"] = request_id
+        if record.exc_info is not None:
+            payload["exception_type"] = type(record.exc_info[1]).__name__
         return json.dumps(payload, ensure_ascii=False)
 
 
