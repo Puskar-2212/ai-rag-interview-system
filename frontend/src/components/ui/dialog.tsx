@@ -13,10 +13,10 @@ export type DialogContentProps = React.ComponentPropsWithoutRef<typeof DialogPri
 export function DialogContent({ className, children, ...props }: DialogContentProps) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/40 opacity-100 transition-opacity duration-180 data-[state=closed]:opacity-0" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/40 data-[state=open]:animate-[fade-in_180ms_ease-out] data-[state=closed]:animate-[fade-out_180ms_ease-in]" />
       <DialogPrimitive.Content
         className={cn(
-          "fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 rounded-card border border-border bg-bg p-6 text-text shadow-[var(--shadow-popover)]",
+          "fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 rounded-card border border-border bg-bg p-6 text-text shadow-[var(--shadow-popover)] data-[state=open]:animate-[fade-in_180ms_ease-out] data-[state=closed]:animate-[fade-out_180ms_ease-in]",
           className,
         )}
         {...props}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { AnimatePresence } from "motion/react";
 import { RotateCcw } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -132,15 +133,17 @@ export default function ChatView() {
       <div ref={containerRef} onScroll={handleScroll} className="chat-thread relative flex-1 overflow-y-auto overscroll-contain py-4" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions text">
         {messages.length === 0 ? <div className="grid min-h-full place-items-center px-4">{emptyContent}</div> : (
           <div className="grid gap-6 px-1">
-            {messages.map((message) => (
-              <Message
-                key={message.id}
-                message={message}
-                failed={failedMessage?.id === message.id ? failedMessage.message : undefined}
-                onRetry={failedMessage?.id === message.id ? retryFailedMessage : undefined}
-              />
-            ))}
-            {chat.isPending ? <TypingIndicator /> : null}
+            <AnimatePresence initial={false}>
+              {messages.map((message) => (
+                <Message
+                  key={message.id}
+                  message={message}
+                  failed={failedMessage?.id === message.id ? failedMessage.message : undefined}
+                  onRetry={failedMessage?.id === message.id ? retryFailedMessage : undefined}
+                />
+              ))}
+              {chat.isPending ? <TypingIndicator key="typing" /> : null}
+            </AnimatePresence>
           </div>
         )}
         {showJump ? (

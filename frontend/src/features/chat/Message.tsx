@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { Disclosure } from "../../components/ui/disclosure";
 import { InlineError } from "../../components/ui/inline-error";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/tooltip";
@@ -87,6 +88,7 @@ function MarkdownText({ content, sources, onCitation }: { content: string; sourc
 }
 
 export function Message({ message, failed, onRetry }: MessageProps) {
+  const prefersReducedMotion = useReducedMotion() === true;
   const sources = message.sources ?? [];
   const timestamp = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(message.createdAt));
   const [sourceOpen, setSourceOpen] = useState(false);
@@ -104,7 +106,14 @@ export function Message({ message, failed, onRetry }: MessageProps) {
 
   const isUser = message.role === "user";
   return (
-    <article className={`group grid gap-2 ${isUser ? "justify-items-end" : "justify-items-start"}`} data-message-id={message.id}>
+    <motion.article
+      initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: prefersReducedMotion ? 0.01 : 0.16, ease: [0.2, 0, 0, 1] }}
+      className={`group grid gap-2 ${isUser ? "justify-items-end" : "justify-items-start"}`}
+      data-message-id={message.id}
+    >
       <Tooltip>
         <TooltipTrigger asChild>
           <div className={`max-w-[68ch] rounded-card ${isUser ? "bg-bg-muted px-4 py-3" : "px-1 py-2"}`}>
@@ -135,7 +144,7 @@ export function Message({ message, failed, onRetry }: MessageProps) {
           <InlineError message={failed} onRetry={onRetry} />
         </div>
       ) : null}
-    </article>
+    </motion.article>
   );
 }
 
