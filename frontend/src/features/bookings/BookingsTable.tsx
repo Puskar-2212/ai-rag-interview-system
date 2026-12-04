@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Copy, Check } from "lucide-react";
 
 import type { Booking } from "../../lib/api/schemas";
@@ -19,34 +19,35 @@ export interface BookingsTableProps {
 
 function BookingReference({ id }: { id: string }) {
   const [copied, setCopied] = useState(false);
+  const timeoutRef = useRef<number | undefined>(undefined);
   const reference = id.slice(0, 8);
+
+  useEffect(() => () => {
+    if (timeoutRef.current !== undefined) window.clearTimeout(timeoutRef.current);
+  }, []);
 
   const copyReference = async (): Promise<void> => {
     if (typeof navigator.clipboard === "undefined") return;
     try {
       await navigator.clipboard.writeText(id);
       setCopied(true);
-      window.setTimeout(() => { setCopied(false); }, 1800);
+      if (timeoutRef.current !== undefined) window.clearTimeout(timeoutRef.current);
+      timeoutRef.current = window.setTimeout(() => { setCopied(false); }, 1800);
     } catch {
       setCopied(false);
     }
   };
 
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span className="inline-flex items-center gap-1 font-mono text-small">
-          {reference}
-          <IconButton
-            label={copied ? "Reference copied" : "Copy booking reference"}
-            icon={copied ? <Check size={14} strokeWidth={1.5} /> : <Copy size={14} strokeWidth={1.5} />}
-            onClick={() => { void copyReference(); }}
-            className="h-7 w-7"
-          />
-        </span>
-      </TooltipTrigger>
-      <TooltipContent>{copied ? "Copied to clipboard" : "Copy reference"}</TooltipContent>
-    </Tooltip>
+    <span className="inline-flex items-center gap-1 font-mono text-small">
+      {reference}
+      <IconButton
+        label={copied ? "Reference copied" : "Copy booking reference"}
+        icon={copied ? <Check size={14} strokeWidth={1.5} /> : <Copy size={14} strokeWidth={1.5} />}
+        onClick={() => { void copyReference(); }}
+        className="h-7 w-7"
+      />
+    </span>
   );
 }
 
@@ -54,7 +55,7 @@ function CreatedAt({ value }: { value: string }) {
   const absolute = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
   return (
     <Tooltip>
-      <TooltipTrigger asChild><time dateTime={value} className="cursor-default whitespace-nowrap">{formatRelativeTime(value)}</time></TooltipTrigger>
+      <TooltipTrigger asChild><time dateTime={value} tabIndex={0} className="cursor-default whitespace-nowrap">{formatRelativeTime(value)}</time></TooltipTrigger>
       <TooltipContent>{absolute}</TooltipContent>
     </Tooltip>
   );

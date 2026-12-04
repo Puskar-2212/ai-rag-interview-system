@@ -1,110 +1,41 @@
-import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence } from "motion/react";
 import { RotateCcw } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { ApiError } from "../../lib/api/client";
-import { clearChat, sendChatMessage } from "../../lib/api/chat";
 import { listDocuments } from "../../lib/api/documents";
-import { createChatSessionId, getChatSessionId, readChatMessages, saveChatMessages, type ChatMessage } from "../../lib/session";
 import { Button } from "../../components/ui/button";
 import { EmptyState } from "../../components/ui/empty-state";
 import { InlineError } from "../../components/ui/inline-error";
 import { PageHeader } from "../../components/layout/PageHeader";
 import { useStickToBottom } from "../../hooks/useStickToBottom";
+import { useChat } from "../../hooks/useChat";
 import { BookingStatusPanel } from "./BookingStatusPanel";
 import { ChatComposer } from "./ChatComposer";
 import { Message, TypingIndicator } from "./Message";
 
-interface FailedMessage {
-  id: string;
-  message: string;
-}
-
-function failureMessage(error: Error): string {
-  return error instanceof ApiError ? error.message : "Could not send this message.";
-}
-
 export default function ChatView() {
-  const [sessionId, setSessionId] = useState(getChatSessionId);
-  const [messages, setMessages] = useState<ChatMessage[]>(readChatMessages);
-  const [draft, setDraft] = useState("");
-  const [failedMessage, setFailedMessage] = useState<FailedMessage | null>(null);
-  const chat = useMutation({ mutationFn: ({ id, message }: { id: string; message: string }) => sendChatMessage(id, message) });
-  const clear = useMutation({ mutationFn: (id: string) => clearChat(id) });
+  const {
+    messages,
+    draft,
+    setDraft,
+    booking,
+    failedMessage,
+    isSending,
+    isClearing,
+    sendMessage,
+    startNewConversation,
+    retryFailedMessage,
+  } = useChat();
   const documentCount = useQuery({
     queryKey: ["documents", "chat-empty-state"],
     queryFn: ({ signal }) => listDocuments(1, 0, signal),
     staleTime: 30_000,
   });
   const { containerRef, showJump, scrollToBottom, handleScroll } = useStickToBottom(messages.length);
-  const lastBookingMessage = [...messages].reverse().find((message) => message.role === "assistant" && message.booking);
-  const booking = lastBookingMessage?.booking;
-
-  useEffect(() => {
-    saveChatMessages(messages);
-  }, [messages]);
-
-  const sendMessage = async (message: string, existingId?: string): Promise<void> => {
-    const text = message.trim();
-    if (!text || chat.isPending || clear.isPending) return;
-    const messageId = existingId ?? crypto.randomUUID();
-    setFailedMessage(null);
-    if (!existingId) {
-      setMessages((current) => {
-        const withoutConfirmation = booking?.status === "confirmed"
-          ? current.map((item) => {
-              if (item.booking?.status !== "confirmed") return item;
-              const updated = { ...item };
-              delete updated.booking;
-              return updated;
-            })
-          : current;
-        return [...withoutConfirmation, { id: messageId, role: "user", content: text, createdAt: new Date().toISOString() }];
-      });
-      setDraft("");
-      scrollToBottom(true);
-    }
-    try {
-      const response = await chat.mutateAsync({ id: sessionId, message: text });
-      setSessionId(response.session_id);
-      setMessages((current) => [
-        ...current,
-        {
-          id: crypto.randomUUID(),
-          role: "assistant",
-          content: response.answer,
-          createdAt: new Date().toISOString(),
-          sources: response.sources,
-          booking: response.booking,
-        },
-      ]);
-    } catch (error) {
-      setFailedMessage({ id: messageId, message: failureMessage(error instanceof Error ? error : new Error()) });
-    }
-  };
-
-  const startNewConversation = async (): Promise<void> => {
-    if (chat.isPending || clear.isPending) return;
-    try {
-      await clear.mutateAsync(sessionId);
-      const nextSession = createChatSessionId();
-      setSessionId(nextSession);
-      setMessages([]);
-      saveChatMessages([]);
-      setFailedMessage(null);
-      setDraft("");
-    } catch (error) {
-      setFailedMessage({ id: "new-conversation", message: failureMessage(error instanceof Error ? error : new Error()) });
-    }
-  };
-
-  const retryFailedMessage = (): void => {
-    const failed = failedMessage;
-    if (!failed) return;
-    const message = messages.find((item) => item.id === failed.id);
-    if (message?.role === "user") void sendMessage(message.content, message.id);
+  const handleSend = (message: string): void => {
+    if (message.trim()) scrollToBottom(true);
+    void sendMessage(message);
   };
 
   const emptyContent = documentCount.isSuccess && documentCount.data.total === 0 ? (
@@ -121,7 +52,7 @@ export default function ChatView() {
       <PageHeader
         title="Chat"
         action={
-          <Button variant="ghost" size="compact" onClick={() => { void startNewConversation(); }} disabled={chat.isPending || clear.isPending}>
+          <Button variant="ghost" size="compact" onClick={() => { void startNewConversation(); }} disabled={isSending || isClearing}>
             <RotateCcw size={16} strokeWidth={1.5} aria-hidden="true" />
             New conversation
           </Button>
@@ -142,7 +73,7 @@ export default function ChatView() {
                   onRetry={failedMessage?.id === message.id ? retryFailedMessage : undefined}
                 />
               ))}
-              {chat.isPending ? <TypingIndicator key="typing" /> : null}
+              {isSending ? <TypingIndicator key="typing" /> : null}
             </AnimatePresence>
           </div>
         )}
@@ -154,7 +85,7 @@ export default function ChatView() {
       </div>
       <div className="chat-composer-area grid gap-3 border-t border-border bg-bg pt-4">
         {booking ? <BookingStatusPanel booking={booking} /> : null}
-        <ChatComposer value={draft} isPending={chat.isPending} disabled={clear.isPending} onChange={setDraft} onSubmit={() => { void sendMessage(draft); }} />
+        <ChatComposer value={draft} isPending={isSending} disabled={isClearing} onChange={setDraft} onSubmit={() => { handleSend(draft); }} />
       </div>
     </section>
   );

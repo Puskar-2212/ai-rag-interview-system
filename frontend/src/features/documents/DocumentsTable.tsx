@@ -18,7 +18,7 @@ function IngestedAt({ value }: { value: string }) {
   const absolute = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
   return (
     <Tooltip>
-      <TooltipTrigger asChild><time dateTime={value} className="cursor-default whitespace-nowrap">{formatRelativeTime(value)}</time></TooltipTrigger>
+      <TooltipTrigger asChild><time dateTime={value} tabIndex={0} className="cursor-default whitespace-nowrap">{formatRelativeTime(value)}</time></TooltipTrigger>
       <TooltipContent>{absolute}</TooltipContent>
     </Tooltip>
   );

@@ -24,12 +24,16 @@ function inlineContent(text: string, sources: Source[], onCitation: (index: numb
     if (match[1] !== undefined) {
       output.push(<code key={keyPrefix.concat(String(index))} className="rounded bg-bg-muted px-1 py-0.5 font-mono text-[0.9em]">{match[1]}</code>);
     } else if (match[2] !== undefined && match[3] !== undefined) {
-      const url = new URL(match[3]);
-      if (url.protocol === "http:" || url.protocol === "https:") {
-        output.push(<a key={keyPrefix.concat(String(index))} href={url.href} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2">{match[2]}</a>);
-      } else {
-        output.push(token);
+      let safeUrl: string | null = null;
+      try {
+        const url = new URL(match[3]);
+        if (url.protocol === "http:" || url.protocol === "https:") safeUrl = url.href;
+      } catch {
+        safeUrl = null;
       }
+      output.push(safeUrl
+        ? <a key={keyPrefix.concat(String(index))} href={safeUrl} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2">{match[2]}</a>
+        : token);
     } else if (match[4] !== undefined) {
       const sourceIndex = Number(match[4]) - 1;
       if (sourceIndex >= 0 && sourceIndex < sources.length) {
@@ -98,7 +102,9 @@ export function Message({ message, failed, onRetry }: MessageProps) {
     setSourceOpen(true);
     window.setTimeout(() => {
       const row = document.getElementById(`source-${message.id}-${String(index)}`);
-      row?.scrollIntoView({ behavior: "smooth", block: "center" });
+      const reducedMotion = typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      row?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" });
       setHighlighted(index);
       window.setTimeout(() => { setHighlighted(null); }, 1200);
     }, 80);

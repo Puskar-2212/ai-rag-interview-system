@@ -35,6 +35,8 @@ export function useTheme(): ThemeState {
 
   useEffect(() => {
     document.documentElement.dataset.theme = resolvedTheme;
+    const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (themeColor) themeColor.content = resolvedTheme === "dark" ? "#0e0e10" : "#ffffff";
   }, [resolvedTheme]);
 
   useEffect(() => {

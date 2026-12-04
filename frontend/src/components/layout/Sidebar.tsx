@@ -25,6 +25,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
           to={to}
           end={to === "/"}
           onClick={onNavigate}
+          aria-label={label}
           className={({ isActive }) => `nav-link ${isActive ? "nav-link-active" : ""}`}
           title={label}
         >

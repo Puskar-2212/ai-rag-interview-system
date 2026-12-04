@@ -33,7 +33,7 @@ export function ConnectionIndicator() {
     : "API health endpoint unavailable";
 
   return (
-    <div className="flex items-center gap-2 text-small text-text-muted" title={dependencyText} aria-label={`Connection ${connected ? "Connected" : "Unavailable"}. ${dependencyText}`}>
+    <div className="flex items-center gap-2 text-small text-text-muted" title={dependencyText} aria-label={`Connection ${connected ? "Connected" : "Unavailable"}. ${dependencyText}`} tabIndex={0}>
       <span aria-hidden="true" className={`size-2 rounded-pill ${connected ? "bg-success" : "bg-danger"}`} />
       <span className="sidebar-label">{connected ? "Connected" : "Unavailable"}</span>
     </div>
