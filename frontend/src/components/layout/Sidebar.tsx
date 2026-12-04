@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } 
 import { TooltipProvider } from "../ui/tooltip";
 import { ConnectionIndicator } from "./ConnectionIndicator";
 import { ThemeToggle } from "./ThemeToggle";
+import { ToastProvider } from "../ui/toast";
 
 const links = [
   { to: "/", label: "Chat", icon: MessageSquareText },
@@ -78,12 +79,14 @@ export function Sidebar() {
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <TooltipProvider delayDuration={300}>
-      <div className="min-h-screen bg-bg text-text">
-        <Sidebar />
-        <main id="main-content" className="app-main min-h-screen px-6 py-8 md:px-8">
-          <div className="mx-auto w-full max-w-[var(--content-width,1040px)]">{children}</div>
-        </main>
-      </div>
+      <ToastProvider>
+        <div className="min-h-screen bg-bg text-text">
+          <Sidebar />
+          <main id="main-content" className="app-main min-h-screen px-6 py-8 md:px-8">
+            <div className="mx-auto w-full max-w-[var(--content-width,1040px)]">{children}</div>
+          </main>
+        </div>
+      </ToastProvider>
     </TooltipProvider>
   );
 }
