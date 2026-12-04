@@ -20,6 +20,13 @@ export default {
         success: "var(--success)",
       },
       fontFamily: { sans: ["Inter Variable", "Inter", "system-ui", "sans-serif"] },
+      fontSize: {
+        caption: ["var(--font-caption)", { lineHeight: "var(--line-caption)" }],
+        small: ["var(--font-small)", { lineHeight: "var(--line-small)" }],
+        body: ["var(--font-body)", { lineHeight: "var(--line-body)" }],
+        section: ["var(--font-section)", { lineHeight: "var(--line-section)" }],
+        page: ["var(--font-page)", { lineHeight: "var(--line-page)" }],
+      },
       borderRadius: { control: "6px", card: "10px" },
       maxWidth: { chat: "820px", table: "1040px" },
       transitionDuration: { 120: "120ms", 160: "160ms", 180: "180ms", 240: "240ms" },
