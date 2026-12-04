@@ -18,6 +18,11 @@ export class ApiError extends Error {
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "";
 
+function requestUrl(path: string): string {
+  const origin = apiBaseUrl ? new URL(apiBaseUrl).origin : window.location.origin;
+  return new URL(path, origin).href;
+}
+
 function responseError(payload: unknown, status: number): ApiError {
   const parsed = z.object({ error: z.object({ code: z.string(), message: z.string() }) }).safeParse(payload);
   if (parsed.success) {
@@ -34,7 +39,7 @@ export async function apiRequest<T>(
 ): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set("X-Request-ID", crypto.randomUUID());
-  const response = await fetch(`${apiBaseUrl}${path}`, {
+  const response = await fetch(requestUrl(path), {
     ...init,
     headers,
   });
@@ -59,7 +64,7 @@ export async function apiRequest<T>(
 export async function apiRequestVoid(path: string, init: RequestInit = {}): Promise<void> {
   const headers = new Headers(init.headers);
   headers.set("X-Request-ID", crypto.randomUUID());
-  const response = await fetch(`${apiBaseUrl}${path}`, {
+  const response = await fetch(requestUrl(path), {
     ...init,
     headers,
   });
