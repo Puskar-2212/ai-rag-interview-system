@@ -1,23 +1,11 @@
-import type React from "react";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 import { cn } from "../../lib/cn";
 import { Button } from "./button";
-
-export interface ToastMessage {
-  id: string;
-  title: string;
-  description?: string;
-}
-
-export interface ToastContextValue {
-  toast: (message: Omit<ToastMessage, "id">) => void;
-}
-
-export const ToastContext = createContext<ToastContextValue | null>(null);
+import { ToastContext, type ToastMessage } from "./toast-context";
 
 interface ToastProviderProps {
   children: ReactNode;
@@ -37,10 +25,12 @@ export function ToastProvider({ children }: ToastProviderProps) {
   const toast = (message: Omit<ToastMessage, "id">): void => {
     const id = crypto.randomUUID();
     setMessages((current) => [...current, { ...message, id }]);
-    timers.current.set(id, window.setTimeout(() => dismiss(id), 4000));
+    timers.current.set(id, window.setTimeout(() => { dismiss(id); }, 4000));
   };
 
-  useEffect(() => () => timers.current.forEach((timer) => window.clearTimeout(timer)), []);
+  useEffect(() => () => {
+    timers.current.forEach((timer) => { window.clearTimeout(timer); });
+  }, []);
 
   return (
     <ToastContext.Provider value={{ toast }}>
@@ -64,7 +54,9 @@ export function ToastProvider({ children }: ToastProviderProps) {
               onMouseLeave={() => {
                 timers.current.set(
                   message.id,
-                  window.setTimeout(() => dismiss(message.id), 4000),
+                  window.setTimeout(() => {
+                    dismiss(message.id);
+                  }, 4000),
                 );
               }}
             >
@@ -79,7 +71,7 @@ export function ToastProvider({ children }: ToastProviderProps) {
                 size="compact"
                 aria-label="Dismiss notification"
                 className="w-8 px-0"
-                onClick={() => dismiss(message.id)}
+              onClick={() => { dismiss(message.id); }}
               >
                 <X size={16} strokeWidth={1.5} aria-hidden="true" />
               </Button>
@@ -90,10 +82,4 @@ export function ToastProvider({ children }: ToastProviderProps) {
       )}
     </ToastContext.Provider>
   );
-}
-
-export function useToast(): ToastContextValue {
-  const context = useContext(ToastContext);
-  if (!context) throw new Error("useToast must be used within ToastProvider");
-  return context;
 }

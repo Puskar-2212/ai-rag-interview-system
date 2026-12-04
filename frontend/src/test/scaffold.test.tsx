@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import App from "../App";
 
 describe("application scaffold", () => {
-  it("renders the chat route", () => {
+  it("renders the chat route", async () => {
     render(<App />);
-    expect(screen.getByRole("main")).toHaveTextContent("Chat");
+    expect(await screen.findByRole("heading", { name: "Chat" })).toBeInTheDocument();
   });
 });

@@ -15,7 +15,7 @@ describe("useTheme", () => {
     const { result } = renderHook(() => useTheme());
     expect(result.current.mode).toBe("system");
     expect(result.current.resolvedTheme).toBe("light");
-    act(() => result.current.setTheme("dark"));
+    act(() => { result.current.setTheme("dark"); });
     expect(result.current.resolvedTheme).toBe("dark");
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
     expect(document.documentElement.dataset.theme).toBe("dark");
@@ -24,7 +24,7 @@ describe("useTheme", () => {
   it("clears a saved override when returning to system preference", () => {
     localStorage.setItem(THEME_STORAGE_KEY, "dark");
     const { result } = renderHook(() => useTheme());
-    act(() => result.current.setTheme("system"));
+    act(() => { result.current.setTheme("system"); });
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
     expect(result.current.mode).toBe("system");
   });

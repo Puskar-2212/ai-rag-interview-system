@@ -15,7 +15,9 @@ function readStoredMode(): ThemeMode {
 }
 
 function readSystemTheme(): ResolvedTheme {
-  return typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches
+  return typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-color-scheme: dark)").matches
     ? "dark"
     : "light";
 }
@@ -42,14 +44,19 @@ export function useTheme(): ThemeState {
       setSystemTheme(event.matches ? "dark" : "light");
     };
     media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
+    return () => {
+      media.removeEventListener("change", update);
+    };
   }, [mode]);
 
   const setTheme = useCallback((next: ThemeMode): void => {
     updateMode(next);
     try {
-      if (next === "system") localStorage.removeItem(THEME_STORAGE_KEY);
-      else localStorage.setItem(THEME_STORAGE_KEY, next);
+      if (next === "system") {
+        localStorage.removeItem(THEME_STORAGE_KEY);
+      } else {
+        localStorage.setItem(THEME_STORAGE_KEY, next);
+      }
     } catch {
       return;
     }

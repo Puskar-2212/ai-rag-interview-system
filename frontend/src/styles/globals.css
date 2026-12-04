@@ -22,6 +22,127 @@
   box-sizing: border-box;
 }
 
+.app-main {
+  margin-left: 240px;
+}
+
+.nav-link {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 12px;
+  border-radius: 6px;
+  padding: 8px 10px;
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color 120ms var(--ease-calm), background-color 120ms var(--ease-calm);
+}
+
+.nav-link:hover {
+  color: var(--text);
+  background: var(--bg-subtle);
+}
+
+.nav-link-active {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg));
+}
+
+.mobile-header {
+  display: none;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 8px;
+  left: 8px;
+  transform: translateY(-150%);
+  border-radius: 6px;
+  background: var(--bg);
+  padding: 8px 12px;
+  color: var(--text);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+@media (max-width: 1023px) {
+  .sidebar-desktop {
+    width: 56px;
+    align-items: center;
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .sidebar-desktop > div:first-child {
+    width: 40px;
+    overflow: hidden;
+    color: transparent;
+    white-space: nowrap;
+  }
+
+  .sidebar-desktop nav {
+    width: 100%;
+  }
+
+  .sidebar-desktop .nav-link {
+    justify-content: center;
+    padding: 8px;
+  }
+
+  .sidebar-desktop .sidebar-label {
+    display: none;
+  }
+
+  .sidebar-desktop > div:last-child {
+    align-items: center;
+  }
+
+  .app-main {
+    margin-left: 56px;
+  }
+}
+
+@media (max-width: 639px) {
+  .sidebar-desktop {
+    display: none;
+  }
+
+  .mobile-header {
+    position: sticky;
+    z-index: 30;
+    top: 0;
+    display: flex;
+    height: 56px;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    padding: 0 16px;
+  }
+
+  .app-main {
+    margin-left: 0;
+    padding: 20px 16px 24px;
+  }
+
+  .mobile-menu {
+    right: 0;
+    left: auto;
+    top: 0;
+    height: 100dvh;
+    max-width: 320px;
+    transform: none;
+    border-radius: 0;
+  }
+
+  .mobile-menu nav .nav-link {
+    min-height: 44px;
+  }
+}
+
 html,
 body,
 #root {
