@@ -1,11 +1,17 @@
 import { CHAT_MESSAGES_STORAGE_KEY, CHAT_SESSION_STORAGE_KEY } from "../config";
+import { BookingStatusSchema, SourceSchema } from "./api/schemas";
+import { z } from "zod";
 
-export interface ChatMessage {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-  createdAt: string;
-}
+const ChatMessageSchema = z.object({
+  id: z.string(),
+  role: z.enum(["user", "assistant"]),
+  content: z.string(),
+  createdAt: z.string(),
+  sources: z.array(SourceSchema).optional(),
+  booking: BookingStatusSchema.optional(),
+});
+
+export type ChatMessage = z.infer<typeof ChatMessageSchema>;
 
 export function getChatSessionId(): string {
   try {
@@ -35,7 +41,10 @@ export function readChatMessages(): ChatMessage[] {
     if (!raw) return [];
     const value: unknown = JSON.parse(raw);
     if (!Array.isArray(value)) return [];
-    return value.filter(isChatMessage);
+    return value.flatMap((item: unknown) => {
+      const parsed = ChatMessageSchema.safeParse(item);
+      return parsed.success ? [parsed.data] : [];
+    });
   } catch {
     return [];
   }
@@ -49,10 +58,3 @@ export function saveChatMessages(messages: ChatMessage[]): void {
   }
 }
 
-function isChatMessage(value: unknown): value is ChatMessage {
-  if (typeof value !== "object" || value === null) return false;
-  return "id" in value && typeof value.id === "string" &&
-    "role" in value && (value.role === "user" || value.role === "assistant") &&
-    "content" in value && typeof value.content === "string" &&
-    "createdAt" in value && typeof value.createdAt === "string";
-}

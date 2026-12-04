@@ -68,6 +68,11 @@
   transform: translateY(0);
 }
 
+.source-highlight {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
 @media (max-width: 1023px) {
   .sidebar-desktop {
     width: 56px;
@@ -140,6 +145,11 @@
 
   .mobile-menu nav .nav-link {
     min-height: 44px;
+  }
+
+  .chat-page {
+    height: calc(100dvh - 6.25rem);
+    min-height: 320px;
   }
 }
 
