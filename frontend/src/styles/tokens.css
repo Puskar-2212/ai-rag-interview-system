@@ -1,4 +1,5 @@
 ﻿:root {
+  color-scheme: light;
   --bg: #ffffff;
   --bg-subtle: #fafafa;
   --bg-muted: #f4f4f5;
@@ -6,11 +7,83 @@
   --border-strong: #d4d4d8;
   --text: #18181b;
   --text-muted: #52525b;
-  --text-faint: #71717a;
+  --text-faint: #68686f;
   --accent: #2f4bde;
   --accent-hover: #2640bf;
   --accent-text: #ffffff;
   --danger: #c2362b;
   --success: #1f7a4d;
   --focus-ring: rgba(47, 75, 222, 0.45);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  --radius-control: 6px;
+  --radius-card: 10px;
+  --radius-pill: 999px;
+  --shadow-popover: 0 12px 32px rgb(24 24 27 / 0.12);
+  --ease-calm: cubic-bezier(0.2, 0, 0, 1);
+  --duration-fast: 120ms;
+  --duration-route: 160ms;
+  --duration-reveal: 180ms;
+  --duration-dialog: 240ms;
+
+  --font-caption: 12px;
+  --line-caption: 16px;
+  --font-small: 13px;
+  --line-small: 20px;
+  --font-body: 14px;
+  --line-body: 22px;
+  --font-body-large: 16px;
+  --line-body-large: 24px;
+  --font-section: 18px;
+  --line-section: 28px;
+  --font-page: 22px;
+  --line-page: 30px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e0e10;
+  --bg-subtle: #141417;
+  --bg-muted: #1b1b1f;
+  --border: #27272a;
+  --border-strong: #3f3f46;
+  --text: #f4f4f5;
+  --text-muted: #a1a1aa;
+  --text-faint: #8a8a93;
+  --accent: #6c84ff;
+  --accent-hover: #8397ff;
+  --accent-text: #0e0e10;
+  --danger: #f0766c;
+  --success: #4cc38a;
+  --focus-ring: rgba(108, 132, 255, 0.5);
+  --shadow-popover: 0 12px 32px rgb(0 0 0 / 0.4);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bg: #0e0e10;
+    --bg-subtle: #141417;
+    --bg-muted: #1b1b1f;
+    --border: #27272a;
+    --border-strong: #3f3f46;
+    --text: #f4f4f5;
+    --text-muted: #a1a1aa;
+    --text-faint: #8a8a93;
+    --accent: #6c84ff;
+    --accent-hover: #8397ff;
+    --accent-text: #0e0e10;
+    --danger: #f0766c;
+    --success: #4cc38a;
+    --focus-ring: rgba(108, 132, 255, 0.5);
+  }
 }
