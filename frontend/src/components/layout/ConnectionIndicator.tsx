@@ -1,40 +1,15 @@
 import { useEffect, useState } from "react";
-
-interface HealthResponse {
-  status: "healthy" | "degraded";
-  dependencies: Record<string, string>;
-}
+import { getHealth } from "../../lib/api/health";
+import type { Health } from "../../lib/api/schemas";
 
 export function ConnectionIndicator() {
-  const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [health, setHealth] = useState<Health | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     const check = async (): Promise<void> => {
       try {
-        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL ?? ""}/health`, {
-          signal: controller.signal,
-        });
-        if (!response.ok) throw new Error("Health check failed");
-        const result: unknown = await response.json();
-        if (
-          typeof result === "object" &&
-          result !== null &&
-          "status" in result &&
-          typeof result.status === "string" &&
-          "dependencies" in result &&
-          typeof result.dependencies === "object" &&
-          result.dependencies !== null
-        ) {
-          setHealth({
-            status: result.status === "healthy" ? "healthy" : "degraded",
-            dependencies: Object.fromEntries(
-              Object.entries(result.dependencies).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
-            ),
-          });
-        } else {
-          setHealth(null);
-        }
+        setHealth(await getHealth(controller.signal));
       } catch {
         if (!controller.signal.aborted) setHealth(null);
       }
